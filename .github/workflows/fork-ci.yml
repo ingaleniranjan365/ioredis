@@ -1,0 +1,27 @@
+# Fork-only copy of test_with_cov.yml without the Tracebit and Coveralls steps, which need the upstream repo's secrets.
+name: Fork CI
+on:
+  push:
+    branches: ["ci/**"]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20.x, 22.x, 24.x, 26.x]
+        redis: ["rs-7.4.0-v1", "8.2", "8.8.0", "8.10.0", "8.12.0"]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run docker:setup
+        env:
+          REDIS_VERSION: ${{ matrix.redis }}
+      - run: npm install
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run test:tsd
+      - run: npm run test:cov || npm run test:cov || npm run test:cov
+      - run: npm run test:cluster
